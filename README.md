@@ -3,7 +3,7 @@
 Measuring what multi-sensor data fusion actually costs on microcontroller-class
 hardware, and how much accuracy it buys.
 
-**Author:** Sun Hangbiao — Tiangong University, School of Computer Science and Technology
+**Author:** Ravindu Madusanka — Tiangong University, School of Computer Science and Technology
 **Status:** In progress. Hardware ordered December 2026; first measurements expected January 2027.
 
 ---
