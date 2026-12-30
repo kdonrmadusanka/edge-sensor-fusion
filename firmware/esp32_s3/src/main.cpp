@@ -1,0 +1,315 @@
+// =============================================================================
+//  Bring-up firmware - ESP32-S3
+//  edge-sensor-fusion
+//
+//  Five stages, run in order. Set STAGE below, upload, read the serial monitor
+//  at 115200 baud, then move to the next stage.
+//
+//  Do not skip stage 3. Confirming the current monitor against a resistor of
+//  known value is the only thing that makes every later energy number
+//  trustworthy.
+// =============================================================================
+
+#include <Arduino.h>
+#include <Wire.h>
+
+// -----------------------------------------------------------------------------
+//  SET THIS, THEN UPLOAD
+// -----------------------------------------------------------------------------
+//  1 = blink               - is the toolchain and upload path working
+//  2 = I2C bus scan        - is everything wired and at the address expected
+//  3 = INA226 known load   - does the instrument agree with Ohm's law
+//  4 = MPU6050 raw reads   - accelerometer and gyroscope alive
+//  5 = MAX30102 part ID    - PPG sensor present and responding
+// -----------------------------------------------------------------------------
+#define STAGE 1
+
+// -----------------------------------------------------------------------------
+//  Board wiring. Check these against your own ESP32-S3 board before stage 2.
+// -----------------------------------------------------------------------------
+#define SDA_PIN   8
+#define SCL_PIN   9
+#ifndef LED_BUILTIN
+#define LED_BUILTIN 48          // most S3 devkits put the RGB LED here
+#endif
+#define LED_PIN   LED_BUILTIN   // change if your board uses another pin
+
+// -----------------------------------------------------------------------------
+//  I2C addresses
+// -----------------------------------------------------------------------------
+#define ADDR_INA226    0x40
+#define ADDR_MAX30102  0x57
+#define ADDR_MPU6050   0x68
+
+// -----------------------------------------------------------------------------
+//  Shunt resistor on the INA226 board.
+//  Read the marking on the small black resistor: R100 = 0.1 ohm.
+//  If yours says R002 it is 0.002 ohm and this study needs a different board.
+// -----------------------------------------------------------------------------
+#define R_SHUNT_OHMS   0.1f
+
+// -----------------------------------------------------------------------------
+//  The resistor you will use as the known load in stage 3.
+//  Measure it with a multimeter if you have one; otherwise use its marked value
+//  and say so in the lab notebook.
+// -----------------------------------------------------------------------------
+#define R_LOAD_OHMS    100.0f
+#define V_SUPPLY_V     3.3f
+
+// =============================================================================
+//  Small raw-I2C helpers. No libraries, nothing to go out of date.
+// =============================================================================
+
+static bool i2cWrite16(uint8_t addr, uint8_t reg, uint16_t value) {
+  Wire.beginTransmission(addr);
+  Wire.write(reg);
+  Wire.write((uint8_t)(value >> 8));
+  Wire.write((uint8_t)(value & 0xFF));
+  return Wire.endTransmission() == 0;
+}
+
+static bool i2cRead16(uint8_t addr, uint8_t reg, uint16_t &out) {
+  Wire.beginTransmission(addr);
+  Wire.write(reg);
+  if (Wire.endTransmission(false) != 0) return false;
+  if (Wire.requestFrom((int)addr, 2) != 2) return false;
+  out = ((uint16_t)Wire.read() << 8) | Wire.read();
+  return true;
+}
+
+static bool i2cWrite8(uint8_t addr, uint8_t reg, uint8_t value) {
+  Wire.beginTransmission(addr);
+  Wire.write(reg);
+  Wire.write(value);
+  return Wire.endTransmission() == 0;
+}
+
+static bool i2cRead8(uint8_t addr, uint8_t reg, uint8_t &out) {
+  Wire.beginTransmission(addr);
+  Wire.write(reg);
+  if (Wire.endTransmission(false) != 0) return false;
+  if (Wire.requestFrom((int)addr, 1) != 1) return false;
+  out = Wire.read();
+  return true;
+}
+
+// =============================================================================
+//  INA226 registers
+// =============================================================================
+#define INA226_REG_CONFIG     0x00
+#define INA226_REG_SHUNT_V    0x01
+#define INA226_REG_BUS_V      0x02
+#define INA226_REG_MANUF_ID   0xFE
+#define INA226_REG_DIE_ID     0xFF
+
+// Config register layout:  [15]=reset  [14:12]=100  [11:9]=AVG
+//                          [8:6]=bus conv time  [5:3]=shunt conv time  [2:0]=mode
+//
+// AVG codes:  000=1  001=4  010=16  011=64  100=128  101=256  110=512  111=1024
+// Time codes: 000=140us ... 100=1100us ... 111=8244us
+// Mode 111  = shunt and bus voltage, continuous
+
+// Steady-state: 128 averages, 1100 us conversions. Use for mean current.
+#define INA226_CFG_AVERAGED   0x4927
+
+// Transients: 1 average, 140 us conversions. Use for peaks and per-step energy.
+#define INA226_CFG_FAST       0x4007
+
+// Register LSB sizes, fixed by the datasheet.
+static const float INA226_SHUNT_LSB_V = 0.0000025f;  // 2.5 uV
+static const float INA226_BUS_LSB_V   = 0.00125f;    // 1.25 mV
+
+// Current is computed in software from the shunt voltage, so the calibration
+// register is never used. One less thing to get wrong.
+static bool ina226ReadCurrentAmps(float &amps, float &busVolts) {
+  uint16_t raw;
+  if (!i2cRead16(ADDR_INA226, INA226_REG_SHUNT_V, raw)) return false;
+  int16_t shuntSigned = (int16_t)raw;              // this register is signed
+  float shuntVolts = shuntSigned * INA226_SHUNT_LSB_V;
+  amps = shuntVolts / R_SHUNT_OHMS;
+
+  if (!i2cRead16(ADDR_INA226, INA226_REG_BUS_V, raw)) return false;
+  busVolts = raw * INA226_BUS_LSB_V;
+  return true;
+}
+
+// =============================================================================
+//  MPU6050 registers
+// =============================================================================
+#define MPU_REG_PWR_MGMT_1  0x6B
+#define MPU_REG_ACCEL_XOUT  0x3B
+#define MPU_REG_WHO_AM_I    0x75
+
+// =============================================================================
+//  MAX30102 registers
+// =============================================================================
+#define MAX_REG_PART_ID     0xFF   // should read 0x15
+#define MAX_REG_REV_ID      0xFE
+
+// =============================================================================
+//  setup / loop
+// =============================================================================
+
+void setup() {
+  Serial.begin(115200);
+  delay(1500);                     // give the USB serial time to come up
+  Serial.println();
+  Serial.printf("=== bring-up stage %d ===\n", STAGE);
+
+#if STAGE == 1
+  pinMode(LED_PIN, OUTPUT);
+  Serial.println("Blinking. If the LED does not blink, check LED_PIN.");
+  Serial.println("Serial output alone already proves the upload path works.");
+
+#else
+  Wire.begin(SDA_PIN, SCL_PIN);
+  Wire.setClock(400000);
+  Serial.printf("I2C started on SDA=%d SCL=%d\n", SDA_PIN, SCL_PIN);
+#endif
+
+#if STAGE == 3
+  if (!i2cWrite16(ADDR_INA226, INA226_REG_CONFIG, INA226_CFG_AVERAGED)) {
+    Serial.println("FAIL: could not write INA226 config. Check wiring.");
+  } else {
+    uint16_t manuf = 0, die = 0;
+    i2cRead16(ADDR_INA226, INA226_REG_MANUF_ID, manuf);
+    i2cRead16(ADDR_INA226, INA226_REG_DIE_ID, die);
+    Serial.printf("INA226 manufacturer ID 0x%04X (expect 0x5449)\n", manuf);
+    Serial.printf("INA226 die ID          0x%04X (expect 0x2260)\n", die);
+    Serial.println("Averaging: 128 samples. This is the steady-state setting.");
+    Serial.printf("Shunt: %.4f ohm   Load: %.1f ohm   Supply: %.2f V\n",
+                  R_SHUNT_OHMS, R_LOAD_OHMS, V_SUPPLY_V);
+    Serial.printf("Ohm's law expects about %.2f mA\n",
+                  1000.0f * V_SUPPLY_V / (R_LOAD_OHMS + R_SHUNT_OHMS));
+    Serial.println("---");
+  }
+#endif
+
+#if STAGE == 4
+  if (!i2cWrite8(ADDR_MPU6050, MPU_REG_PWR_MGMT_1, 0x00)) {
+    Serial.println("FAIL: MPU6050 did not accept wake-up. Check wiring.");
+  } else {
+    uint8_t who = 0;
+    i2cRead8(ADDR_MPU6050, MPU_REG_WHO_AM_I, who);
+    Serial.printf("MPU6050 WHO_AM_I 0x%02X (expect 0x68)\n", who);
+    Serial.println("Defaults: accel +/-2 g, gyro +/-250 deg/s");
+    Serial.println("ax ay az (g)  |  gx gy gz (deg/s)  |  temp (C)");
+  }
+#endif
+}
+
+void loop() {
+
+#if STAGE == 1
+  // -------------------------------------------------------------------------
+  //  Stage 1 - blink
+  // -------------------------------------------------------------------------
+  digitalWrite(LED_PIN, HIGH);
+  delay(500);
+  digitalWrite(LED_PIN, LOW);
+  delay(500);
+  Serial.println("alive");
+
+#elif STAGE == 2
+  // -------------------------------------------------------------------------
+  //  Stage 2 - I2C bus scan
+  //  Write down every address found. Expect 0x40, 0x57, 0x68 once all three
+  //  modules are connected.
+  // -------------------------------------------------------------------------
+  Serial.println("scanning...");
+  int found = 0;
+  for (uint8_t addr = 1; addr < 127; addr++) {
+    Wire.beginTransmission(addr);
+    if (Wire.endTransmission() == 0) {
+      Serial.printf("  found 0x%02X", addr);
+      if (addr == ADDR_INA226)        Serial.print("  <- INA226");
+      else if (addr == ADDR_MAX30102) Serial.print("  <- MAX30102");
+      else if (addr == ADDR_MPU6050)  Serial.print("  <- MPU6050");
+      Serial.println();
+      found++;
+    }
+  }
+  if (found == 0) {
+    Serial.println("  nothing found.");
+    Serial.println("  Check: SDA/SCL not swapped, 3.3V present, grounds common.");
+  } else {
+    Serial.printf("  %d device(s)\n", found);
+  }
+  Serial.println("---");
+  delay(3000);
+
+#elif STAGE == 3
+  // -------------------------------------------------------------------------
+  //  Stage 3 - INA226 against a known load
+  //
+  //  Wire a resistor of known value as the load, in series through IN+ / IN-.
+  //  The measured current must match V / R to within a few percent. If it does
+  //  not, stop here. Nothing measured later means anything until this agrees.
+  // -------------------------------------------------------------------------
+  float amps = 0.0f, bus = 0.0f;
+  if (ina226ReadCurrentAmps(amps, bus)) {
+    float expected_mA = 1000.0f * V_SUPPLY_V / (R_LOAD_OHMS + R_SHUNT_OHMS);
+    float measured_mA = amps * 1000.0f;
+    float errorPct = 100.0f * (measured_mA - expected_mA) / expected_mA;
+    Serial.printf("bus %.3f V   measured %.3f mA   expected %.3f mA   error %+.1f %%\n",
+                  bus, measured_mA, expected_mA, errorPct);
+  } else {
+    Serial.println("read failed");
+  }
+  delay(500);
+
+#elif STAGE == 4
+  // -------------------------------------------------------------------------
+  //  Stage 4 - MPU6050 raw reads
+  //  Tilt the board. The acceleration axes should swap between about -1 and
+  //  +1 g. Held still, the magnitude of the three axes together should be
+  //  close to 1 g.
+  // -------------------------------------------------------------------------
+  Wire.beginTransmission(ADDR_MPU6050);
+  Wire.write(MPU_REG_ACCEL_XOUT);
+  if (Wire.endTransmission(false) == 0 && Wire.requestFrom((int)ADDR_MPU6050, 14) == 14) {
+    int16_t ax = (Wire.read() << 8) | Wire.read();
+    int16_t ay = (Wire.read() << 8) | Wire.read();
+    int16_t az = (Wire.read() << 8) | Wire.read();
+    int16_t tp = (Wire.read() << 8) | Wire.read();
+    int16_t gx = (Wire.read() << 8) | Wire.read();
+    int16_t gy = (Wire.read() << 8) | Wire.read();
+    int16_t gz = (Wire.read() << 8) | Wire.read();
+
+    // Default full-scale ranges: accel +/-2 g -> 16384 LSB/g
+    //                            gyro +/-250 deg/s -> 131 LSB/(deg/s)
+    float axg = ax / 16384.0f, ayg = ay / 16384.0f, azg = az / 16384.0f;
+    float mag = sqrtf(axg * axg + ayg * ayg + azg * azg);
+
+    Serial.printf("%+.3f %+.3f %+.3f  |mag %.3f|  %+7.1f %+7.1f %+7.1f  | %.1f C\n",
+                  axg, ayg, azg, mag,
+                  gx / 131.0f, gy / 131.0f, gz / 131.0f,
+                  tp / 340.0f + 36.53f);
+  } else {
+    Serial.println("read failed");
+  }
+  delay(200);
+
+#elif STAGE == 5
+  // -------------------------------------------------------------------------
+  //  Stage 5 - MAX30102 identity check
+  //
+  //  This only confirms the part is present and talking. Reading actual PPG
+  //  needs FIFO setup and comes with the Question 1 firmware.
+  // -------------------------------------------------------------------------
+  uint8_t partId = 0, revId = 0;
+  bool ok  = i2cRead8(ADDR_MAX30102, MAX_REG_PART_ID, partId);
+  bool ok2 = i2cRead8(ADDR_MAX30102, MAX_REG_REV_ID, revId);
+  if (ok && ok2) {
+    Serial.printf("part ID 0x%02X (expect 0x15)   revision 0x%02X\n", partId, revId);
+    Serial.println(partId == 0x15 ? "MAX30102 confirmed." : "unexpected part ID");
+  } else {
+    Serial.println("no response at 0x57 - check wiring and 3.3V");
+  }
+  delay(2000);
+
+#else
+  Serial.println("STAGE must be 1 to 5");
+  delay(5000);
+#endif
+}
