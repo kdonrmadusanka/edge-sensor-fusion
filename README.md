@@ -77,7 +77,14 @@ Bring-up firmware for the ESP32-S3 is committed and documented in
 checks that verify the toolchain, the I2C wiring, the current monitor against a
 known resistor, and each sensor in turn.
 
-Measurement firmware for Questions 1 and 2 is not written yet.
+The step-by-step procedure is [`docs/04_q1_runsheet.md`](docs/04_q1_runsheet.md).
+
+Question 1 measurement firmware is committed and documented in
+[`firmware/esp32_s3_q1/README.md`](firmware/esp32_s3_q1/README.md) — it runs all
+four fusion methods on identical data and logs CSV over serial.
+
+Question 2 firmware, the Blue Pill port and the analysis scripts are not written
+yet. No measurements have been taken.
 
 ## Licence
 

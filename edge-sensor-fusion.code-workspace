@@ -1,0 +1,60 @@
+{
+  // Multi-root workspace.
+  //
+  // PlatformIO only recognises a folder as a project when platformio.ini sits
+  // at that folder's root. This repo keeps its firmware in subfolders, so each
+  // firmware project is listed here as a workspace root of its own. That gives
+  // PlatformIO what it needs while the docs, data and analysis stay in view.
+  //
+  // Open with:  File > Open Workspace from File...  (not Open Folder)
+  //
+  // When a new firmware project is added (stm32_bluepill), add a folder entry
+  // for it here too.
+  "folders": [
+    {
+      "name": "edge-sensor-fusion  (docs, data, analysis)",
+      "path": "."
+    },
+    {
+      "name": "firmware: esp32_s3  (bring-up, 5 stages)",
+      "path": "firmware/esp32_s3"
+    },
+    {
+      "name": "firmware: esp32_s3_q1  (Question 1 measurement)",
+      "path": "firmware/esp32_s3_q1"
+    }
+  ],
+
+  "settings": {
+    // NOTE: do not add "files.exclude": { "firmware": true } here. It hides the
+    // firmware tree tidily, but PlatformIO searches for platformio.ini through
+    // VS Code's file index, which honours files.exclude — so the projects stop
+    // being detected and Project Tasks shows "You have not yet opened a
+    // PlatformIO project". Seeing the firmware files twice is the lesser evil.
+
+    // Lab notebook and docs are prose; wrap them.
+    "[markdown]": {
+      "editor.wordWrap": "on",
+      "editor.quickSuggestions": {
+        "comments": "off",
+        "strings": "off",
+        "other": "off"
+      }
+    },
+
+    // Build output and PlatformIO's own metadata are noise in the explorer.
+    "files.watcherExclude": {
+      "**/.pio/**": true
+    },
+
+    "files.trimTrailingWhitespace": true,
+    "files.insertFinalNewline": true
+  },
+
+  "extensions": {
+    "recommendations": [
+      "platformio.platformio-ide",
+      "ms-python.python"
+    ]
+  }
+}
