@@ -28,7 +28,7 @@ Check these three in `src/main.cpp`:
 | Setting | Check |
 |---|---|
 | `SDA_PIN` / `SCL_PIN` | Against your own board's pinout. S3 boards differ |
-| `R_SHUNT_OHMS` | The marking on the INA226's black resistor. `R100` = 0.1 |
+| `R_SHUNT_OHMS` | The marking on the INA226's black resistor. Ours reads `R050` = **0.05** |
 | `R_LOAD_OHMS` | The resistor you are using as the known load in stage 3 |
 
 ## Stage 3 is the one that matters

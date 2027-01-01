@@ -22,17 +22,31 @@
 //  4 = MPU6050 raw reads   - accelerometer and gyroscope alive
 //  5 = MAX30102 part ID    - PPG sensor present and responding
 // -----------------------------------------------------------------------------
-#define STAGE 1
+#define STAGE 2
 
 // -----------------------------------------------------------------------------
 //  Board wiring. Check these against your own ESP32-S3 board before stage 2.
 // -----------------------------------------------------------------------------
 #define SDA_PIN   8
 #define SCL_PIN   9
+// The RGB LED on most ESP32-S3 devkits is an ADDRESSABLE WS2812, not a plain
+// LED. digitalWrite() does nothing to it. The core exposes neopixelWrite() for
+// these boards, so stage 1 tries that first and falls back to a plain pin.
+//
+// If nothing lights up, do not worry: the serial output is the real test of
+// the upload path. An LED is a convenience, not a result.
 #ifndef LED_BUILTIN
-#define LED_BUILTIN 48          // most S3 devkits put the RGB LED here
+#define LED_BUILTIN 48
 #endif
-#define LED_PIN   LED_BUILTIN   // change if your board uses another pin
+#define LED_PIN   LED_BUILTIN
+
+#if defined(RGB_BUILTIN)
+  #define BLINK_IS_ADDRESSABLE 1
+  #define BLINK_PIN RGB_BUILTIN
+#else
+  #define BLINK_IS_ADDRESSABLE 0
+  #define BLINK_PIN LED_PIN
+#endif
 
 // -----------------------------------------------------------------------------
 //  I2C addresses
@@ -43,10 +57,14 @@
 
 // -----------------------------------------------------------------------------
 //  Shunt resistor on the INA226 board.
-//  Read the marking on the small black resistor: R100 = 0.1 ohm.
-//  If yours says R002 it is 0.002 ohm and this study needs a different board.
+//  Read the marking on the small black resistor next to the screw terminal.
+//  The boards in use are marked R050, which is 0.05 ohm.
+//
+//    R050  = 0.05  ohm  <- what this project has
+//    R100  = 0.1   ohm
+//    R002  = 0.002 ohm  (40 A shunt; far too coarse for this study)
 // -----------------------------------------------------------------------------
-#define R_SHUNT_OHMS   0.1f
+#define R_SHUNT_OHMS   0.05f
 
 // -----------------------------------------------------------------------------
 //  The resistor you will use as the known load in stage 3.
@@ -157,13 +175,22 @@ void setup() {
   Serial.printf("=== bring-up stage %d ===\n", STAGE);
 
 #if STAGE == 1
-  pinMode(LED_PIN, OUTPUT);
-  Serial.println("Blinking. If the LED does not blink, check LED_PIN.");
-  Serial.println("Serial output alone already proves the upload path works.");
+  #if BLINK_IS_ADDRESSABLE
+    Serial.printf("Addressable RGB LED on pin %d.\n", BLINK_PIN);
+  #else
+    pinMode(BLINK_PIN, OUTPUT);
+    Serial.printf("Plain LED on pin %d.\n", BLINK_PIN);
+  #endif
+  Serial.println("If nothing lights up, that is fine - the 'alive' lines below");
+  Serial.println("already prove the toolchain and upload path work.");
 
 #else
   Wire.begin(SDA_PIN, SCL_PIN);
-  Wire.setClock(400000);
+  // 100 kHz, not 400 kHz. Bring-up runs on a breadboard with long jumper
+  // wires, where 400 kHz can fail on wiring that is actually correct. Speed is
+  // raised only once the device has been found. A scan that fails at 400 kHz
+  // and succeeds at 100 kHz is a wiring-quality result, not a sensor fault.
+  Wire.setClock(100000);
   Serial.printf("I2C started on SDA=%d SCL=%d\n", SDA_PIN, SCL_PIN);
 #endif
 
@@ -204,10 +231,17 @@ void loop() {
   // -------------------------------------------------------------------------
   //  Stage 1 - blink
   // -------------------------------------------------------------------------
-  digitalWrite(LED_PIN, HIGH);
-  delay(500);
-  digitalWrite(LED_PIN, LOW);
-  delay(500);
+  #if BLINK_IS_ADDRESSABLE
+    neopixelWrite(BLINK_PIN, 0, 16, 0);     // dim green, keeps the current low
+    delay(500);
+    neopixelWrite(BLINK_PIN, 0, 0, 0);
+    delay(500);
+  #else
+    digitalWrite(BLINK_PIN, HIGH);
+    delay(500);
+    digitalWrite(BLINK_PIN, LOW);
+    delay(500);
+  #endif
   Serial.println("alive");
 
 #elif STAGE == 2

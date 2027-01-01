@@ -29,6 +29,20 @@ assuming any of them is present.
 Both sensor modules are 3.3 V logic. The MAX30102 breakout usually includes a
 regulator and level shifting, but check the board before applying 5 V.
 
+### Pins that must not be used on this module
+
+The boards in use are **ESP32-S3-WROOM-1-N16R8**. Several GPIOs are spoken for:
+
+| Pins | Why to avoid |
+|---|---|
+| **35, 36, 37** | Wired to the octal PSRAM on R8 modules |
+| **0, 45, 46** | Strapping pins, read at boot |
+| **19, 20** | USB D- / D+ |
+| **43, 44** | UART0, the serial console |
+
+**GPIO 8 (SDA) and GPIO 9 (SCL)** are free on these boards and are what the
+firmware uses. Both are brought out on the left-hand header.
+
 **ESP32-S3** — I2C pins differ between S3 boards. Set them explicitly in code
 rather than relying on a default:
 
@@ -83,18 +97,27 @@ The INA226 is a **16-bit converter with programmable hardware averaging** of up
 to 1024 samples. This is a genuinely better instrument than the INA219 and it
 changes what can be claimed.
 
-**First, check which shunt your board has.** Look at the small black resistor
-next to the screw terminals:
+**The board in use is marked `R050` — a 0.05 Ω shunt.** The marking is on the
+small black resistor next to the screw terminals.
 
-| Marking | Value | Verdict |
-|---|---|---|
-| **R100** | 0.1 Ω | **What you want.** ~819 mA range, ~25 µA resolution |
-| R002 | 0.002 Ω | For 40 A loads. ~1.25 mA resolution — far too coarse here |
+| Marking | Value | Resolution | Ceiling |
+|---|---|---|---|
+| **R050** | **0.05 Ω** | **~50 µA** | **~1.64 A** |
+| R100 | 0.1 Ω | ~25 µA | ~819 mA |
+| R002 | 0.002 Ω | ~1.25 mA | ~41 A |
 
-With the 0.1 Ω shunt the shunt-voltage LSB is 2.5 µV, giving a **current
-resolution of about 25 µA and a ceiling of about 819 mA**. ESP32-S3 draw sits in
-roughly the 10–250 mA band, so that covers the whole range of interest with
-resolution to spare.
+The INA226's shunt-voltage LSB is 2.5 µV and its range is ±81.92 mV, so halving
+the shunt halves the resolution and doubles the ceiling. With 0.05 Ω that gives
+**about 50 µA per bit and a ceiling near 1.64 A**.
+
+That is comfortably sufficient. ESP32-S3 draw sits in roughly the 10–250 mA
+band, so 50 µA is about 0.02 % of a typical reading, and the headroom means
+even a transmit burst cannot clip.
+
+A smaller shunt also drops less voltage across itself — 12.5 mV at 250 mA
+rather than 25 mV — so it disturbs the device under test slightly less. The one
+thing it costs is resolution at the very bottom of the range, which matters
+only for sleep currents, noted below.
 
 **Second, use two averaging settings, not one.** The averaging register is the
 feature the INA219 lacks, and it is the reason this study can report energy
@@ -111,10 +134,56 @@ in the same table.
 
 One consequence still to record honestly:
 
-- **Deep-sleep currents sit near the resolution floor.** At roughly 25 µA per
-  bit, a 20 µA sleep current is about one bit. Any deep-sleep figure will be
-  reported as an upper bound, or taken from the datasheet and labelled as such,
-  not presented as a measurement.
+- **Deep-sleep currents are below the resolution floor.** At 50 µA per bit, a
+  20 µA sleep current does not register at all. Deep-sleep figures will be taken
+  from the datasheet and labelled as such, or omitted. They will not be
+  presented as measurements.
+
+### Measured resolution of the USB power meter
+
+Established 2 January 2027 across all three boards. The ANENG P01 only ever
+displays these values:
+
+```
+0.000   0.057   0.086   0.115
+```
+
+The gaps are 0.029 and 0.029. The readings are **multiples of roughly 29 mA**,
+and the display dithers between adjacent codes when the true current falls
+between them.
+
+So the three decimal places are false precision. **The instrument's real
+resolution is about 29 mA**, not 1 mA.
+
+Reading the dithering as a midpoint gives:
+
+| State | Displayed | Best estimate |
+|---|---|---|
+| 1 Idle, radio off | 0 to 0.057 | ~30 mA, uncertain by ±30 |
+| 2 Busy, radio off | 0.057 to 0.086 | ~70 mA, uncertain by ±15 |
+| 3 WiFi on, idle | 0 to 0.057 | ~30 mA, uncertain by ±30 |
+| 4 WiFi scanning | 0.086 to 0.115 | ~100 mA, uncertain by ±15 |
+
+Every one of those is physically plausible for this devkit, which is the reason
+to trust the interpretation.
+
+**The consequence for the study.** Board 1 read a steady 0.057 in the busy
+state while boards 2 and 3 dithered between 0.057 and 0.086. That hints board 1
+draws slightly less, but the hint is far smaller than the ±15 mA uncertainty.
+
+**The three boards cannot be told apart with this instrument.** Part-to-part
+variation, which the experiment plan promises to measure, requires the INA226.
+
+| Instrument | Resolution |
+|---|---|
+| ANENG P01 USB meter | ~29 mA |
+| INA226, 0.05 ohm shunt | ~0.05 mA |
+
+A factor of about 580, measured rather than quoted.
+
+*An earlier version of this section concluded the meter had a 50 mA floor. That
+was wrong: 0.057 is simply the second quantisation code, not a threshold. The
+pattern only became visible once all three boards had been run.*
 
 The USB power meter remains the independent cross-check. Put both on the same
 load before trusting either, and report any disagreement rather than resolving

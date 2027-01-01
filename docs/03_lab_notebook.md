@@ -104,6 +104,14 @@ The 31 December figures were re-read properly and corrected — see that entry.
 | `esp32_s3_power_baseline` | **911,396** | **46,252** |
 | `esp32_s3_q2` Question 2 (A, B, C) | 305,937 | 23,504 |
 
+**A caveat on the bring-up baseline.** The bring-up firmware compiles only one
+stage at a time, so its size changes with whichever `STAGE` is selected. It is
+therefore not a stable reference point, and the figure recorded here is for
+`STAGE 1` as built on 31 December. The comparisons that mean anything are
+between complete programs: Question 1 against Question 2, and the same program
+built with and without WiFi. Differences quoted against the bring-up figure
+are indicative only.
+
 **A second thing worth noting.** Question 2's three orientation filters cost
 only **752 bytes of RAM** over the bring-up baseline, against Question 1's
 2,352. Both numbers make sense and the contrast is the interesting part:

@@ -30,8 +30,8 @@ yet. Everything here works without them.
 - [ ] **B0.1.** Commit the Part A ticks.
 - [ ] **B0.2.** **Label the three ESP32-S3 boards 1, 2 and 3** with tape or a
       marker. From now on every measurement records which board produced it.
-- [ ] **B0.3.** Look at the INA226's small black resistor. It should read
-      **`R100`**. Write down what it actually says. **No wiring yet.**
+- [x] **B0.3.** INA226 shunt marking read: **`R050` = 0.05 Ω**. Firmware and
+      docs updated to match. Resolution ~50 µA, ceiling ~1.64 A — ample.
 - [ ] **B0.4.** Note the position of the INA226's **A0 / A1** address jumpers,
       so you know its address before you ever put it on the bus.
 - [ ] **B0.5.** Open `firmware/esp32_s3`, set `STAGE 1`, upload to **board 1**.
@@ -72,9 +72,8 @@ firmware, and the firmware commit.
 
 Do these one at a time. **Do not wire everything at once.**
 
-- [ ] **B1.** Look at the small black resistor on the INA226 board. It should
-      read **`R100`**. If it reads `R002`, stop and tell me — the numbers will
-      not work out.
+- [x] **B1.** Shunt confirmed as **`R050` = 0.05 Ω**. `R_SHUNT_OHMS` in the
+      firmware is set to match. Nothing further to check here.
 - [ ] **B2.** Find your ESP32-S3 board's **SDA and SCL** pins from its pinout
       diagram. Open `firmware/esp32_s3/src/main.cpp` and set `SDA_PIN` and
       `SCL_PIN` to match.
