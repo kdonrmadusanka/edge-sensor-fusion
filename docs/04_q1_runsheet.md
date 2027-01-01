@@ -7,18 +7,64 @@ part depends on the one before it working.
 
 ## Part A — today, before the parts arrive
 
-- [ ] **A1.** Install **VS Code**, then the **PlatformIO** extension inside it.
-- [ ] **A2.** Open the folder `firmware/esp32_s3` in VS Code.
-- [ ] **A3.** Press **Build** (the tick icon at the bottom). No board needed.
+- [✔] **A1.** Install **VS Code**, then the **PlatformIO** extension inside it.
+- [✔] **A2.** Open the folder `firmware/esp32_s3` in VS Code.
+- [✔] **A3.** Press **Build** (the tick icon at the bottom). No board needed.
       If it compiles, your toolchain is ready.
-- [ ] **A4.** Open `firmware/esp32_s3_q1` and press **Build** there too.
-- [ ] **A5.** Write down the **flash** and **RAM** figures PlatformIO prints at
+- [✔] **A4.** Open `firmware/esp32_s3_q1` and press **Build** there too.
+- [✔] **A5.** Write down the **flash** and **RAM** figures PlatformIO prints at
       the end of the Q1 build. These are your first real results.
-- [ ] **A6.** Find a **resistor of known value** — anything from 100 Ω to 1 kΩ.
+- [✔] **A6.** Find a **resistor of known value** — anything from 100 Ω to 1 kΩ.
       You need it for step B6.
-- [ ] **A7.** Commit and push whatever is not yet pushed.
+- [✔] **A7.** Commit and push whatever is not yet pushed.
 
 Nothing else can be done until the hardware is in your hand.
+
+---
+
+## Part B0 — first parts arrived, sensors still to come
+
+Boards, INA226 and USB meter in hand; MPU6050, MAX30102 and the breadboard not
+yet. Everything here works without them.
+
+- [ ] **B0.1.** Commit the Part A ticks.
+- [ ] **B0.2.** **Label the three ESP32-S3 boards 1, 2 and 3** with tape or a
+      marker. From now on every measurement records which board produced it.
+- [ ] **B0.3.** Look at the INA226's small black resistor. It should read
+      **`R100`**. Write down what it actually says. **No wiring yet.**
+- [ ] **B0.4.** Note the position of the INA226's **A0 / A1** address jumpers,
+      so you know its address before you ever put it on the bus.
+- [ ] **B0.5.** Open `firmware/esp32_s3`, set `STAGE 1`, upload to **board 1**.
+      LED blinks, `alive` on serial → upload path confirmed.
+- [ ] **B0.6.** Find your board's **SDA and SCL** pins from its pinout diagram.
+      Set `SDA_PIN` and `SCL_PIN` in all three firmware projects.
+- [ ] **B0.7.** Set `STAGE 2`, upload. It will report **nothing found** — and
+      that is the correct result with no sensors attached. It proves the scan
+      runs and the bus does not hang.
+- [ ] **B0.8.** Open `firmware/esp32_s3_power_baseline`. Put the USB meter
+      between the computer and board 1. Upload, run it, and write down the
+      current for all four states.
+- [ ] **B0.9.** Repeat B0.8 on **board 2** and **board 3**.
+
+      > This is the part-to-part variation measurement. Three boards, identical
+      > firmware, identical states. Whatever spread you see is the floor on how
+      > precisely any later claim can be stated.
+
+- [ ] **B0.10.** Notebook entry: the shunt marking, the pin numbers, and a
+      table of four states × three boards.
+- [ ] **B0.11.** Commit.
+
+### Power baseline table to fill
+
+| State | Board 1 (mA) | Board 2 (mA) | Board 3 (mA) |
+|---|---|---|---|
+| 1 Idle, radio off | | | |
+| 2 Busy, radio off | | | |
+| 3 WiFi on, idle | | | |
+| 4 WiFi scanning | | | |
+
+Also record: supply voltage shown on the meter, CPU frequency printed by the
+firmware, and the firmware commit.
 
 ---
 

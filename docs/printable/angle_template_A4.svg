@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="210mm" height="297mm" viewBox="0 0 210 297">
+  <rect width="210" height="297" fill="#fff"/>
+
+  <text x="8.00" y="14.00" font-family="Helvetica,Arial,sans-serif" font-size="5.0" font-weight="bold" fill="#000">Angle reference &#8212; Question 2</text>
+  <text x="8.00" y="22.00" font-family="Helvetica,Arial,sans-serif" font-size="3.2" fill="#000">Tape this sheet to a wall. It must be VERTICAL &#8212; check with a phone level.</text>
+  <text x="8.00" y="28.00" font-family="Helvetica,Arial,sans-serif" font-size="3.2" fill="#000">Rest one edge of the board along a line, corner on the dot. Hold 10 seconds.</text>
+  <text x="8.00" y="34.00" font-family="Helvetica,Arial,sans-serif" font-size="3.2" fill="#000">&#8220;Fit to page&#8221; is safe: scaling changes lengths, never angles.</text>
+  <path d="M 77.00 275.00 A 55.00 55.00 0 0 0 22.00 220.00" fill="none" stroke="#bbb" stroke-width="0.3" stroke-dasharray="1.5 2"/>
+  <path d="M 127.00 275.00 A 105.00 105.00 0 0 0 22.00 170.00" fill="none" stroke="#bbb" stroke-width="0.3" stroke-dasharray="1.5 2"/>
+  <path d="M 172.00 275.00 A 150.00 150.00 0 0 0 22.00 125.00" fill="none" stroke="#bbb" stroke-width="0.3" stroke-dasharray="1.5 2"/>
+  <line x1="22.00" y1="275.00" x2="187.00" y2="275.00" stroke="#000" stroke-width="1.8" stroke-linecap="round"/>
+  <line x1="22.00" y1="275.00" x2="164.89" y2="192.50" stroke="#000" stroke-width="1.1" stroke-linecap="round"/>
+  <line x1="22.00" y1="275.00" x2="138.67" y2="158.33" stroke="#000" stroke-width="1.1" stroke-linecap="round"/>
+  <line x1="22.00" y1="275.00" x2="104.50" y2="132.11" stroke="#000" stroke-width="1.1" stroke-linecap="round"/>
+  <line x1="22.00" y1="275.00" x2="22.00" y2="110.00" stroke="#000" stroke-width="1.8" stroke-linecap="round"/>
+  <text x="177.00" y="283.00" font-family="Helvetica,Arial,sans-serif" font-size="6.0" font-weight="bold" text-anchor="middle" fill="#000">0&#176;</text>
+  <text x="172.69" y="190.00" font-family="Helvetica,Arial,sans-serif" font-size="6.0" font-weight="bold" text-anchor="middle" fill="#000">30&#176;</text>
+  <text x="145.04" y="153.96" font-family="Helvetica,Arial,sans-serif" font-size="6.0" font-weight="bold" text-anchor="middle" fill="#000">45&#176;</text>
+  <text x="109.00" y="126.31" font-family="Helvetica,Arial,sans-serif" font-size="6.0" font-weight="bold" text-anchor="middle" fill="#000">60&#176;</text>
+  <text x="22.00" y="105.00" font-family="Helvetica,Arial,sans-serif" font-size="6.0" font-weight="bold" text-anchor="middle" fill="#000">90&#176;</text>
+  <circle cx="22.00" cy="275.00" r="1.6" fill="#000"/>
+  <text x="26.00" y="281.00" font-family="Helvetica,Arial,sans-serif" font-size="2.8" fill="#555">board corner here</text>
+  <text x="8.00" y="291.00" font-family="Helvetica,Arial,sans-serif" font-size="2.8" fill="#555">0&#176; = board flat, 90&#176; = board vertical. Accuracy is limited by how upright this sheet is.</text>
+</svg>

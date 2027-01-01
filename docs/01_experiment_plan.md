@@ -147,6 +147,14 @@ These are fixed now so they cannot be adjusted later to suit the data.
 5. Every raw capture is committed, including the ones that look wrong.
 6. Timing is taken from an on-device hardware timer, not from host-side
    timestamps over the serial link.
+7. **PSRAM is left disabled.** The ESP32-S3 modules used here are N16R8 parts
+   and carry 8 MB of external PSRAM. It is not enabled, and that is a decision
+   rather than an omission: a question about where fusion methods stop fitting
+   is meaningless on a device given eight megabytes of working memory. The
+   study measures against the 512 KB of internal SRAM, which is what a sensor
+   node of this class realistically has. Any figure obtained with PSRAM enabled
+   would not be comparable with the STM32F103 results and must not be mixed
+   with them.
 
 ## 5. Threats to validity
 
@@ -163,7 +171,11 @@ These are fixed now so they cannot be adjusted later to suit the data.
   silently.
 - **Deep-sleep current is near the instrument's resolution floor** at roughly
   25 µA per bit, so sleep figures are upper bounds rather than measurements.
-- **One board of each type.** Part-to-part variation is unmeasured.
+- **Part-to-part variation.** Three ESP32-S3 boards were obtained rather than
+  one, so variation between nominally identical devices can be measured instead
+  of assumed away. Every headline figure is to be repeated on all three boards
+  and reported with its spread. Only one STM32F103 is available, so for that
+  device the limitation stands.
 
 ## 6. Schedule
 

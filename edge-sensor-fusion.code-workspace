@@ -22,6 +22,14 @@
     {
       "name": "firmware: esp32_s3_q1  (Question 1 measurement)",
       "path": "firmware/esp32_s3_q1"
+    },
+    {
+      "name": "firmware: esp32_s3_power_baseline  (USB meter states)",
+      "path": "firmware/esp32_s3_power_baseline"
+    },
+    {
+      "name": "firmware: esp32_s3_q2  (Question 2 orientation)",
+      "path": "firmware/esp32_s3_q2"
     }
   ],
 

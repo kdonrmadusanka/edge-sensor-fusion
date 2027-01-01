@@ -83,8 +83,14 @@ Question 1 measurement firmware is committed and documented in
 [`firmware/esp32_s3_q1/README.md`](firmware/esp32_s3_q1/README.md) — it runs all
 four fusion methods on identical data and logs CSV over serial.
 
-Question 2 firmware, the Blue Pill port and the analysis scripts are not written
-yet. No measurements have been taken.
+Question 2 firmware (methods A, B and C) is committed and documented in
+[`firmware/esp32_s3_q2/README.md`](firmware/esp32_s3_q2/README.md), with its
+procedure in [`docs/05_q2_runsheet.md`](docs/05_q2_runsheet.md) and a printable
+angle reference in [`docs/printable/`](docs/printable/).
+
+Still to come: the Blue Pill port, method D (which needs a model trained on
+captures that do not exist yet), and the analysis scripts. No sensor
+measurements have been taken.
 
 ## Licence
 
