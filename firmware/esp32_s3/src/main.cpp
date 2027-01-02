@@ -22,7 +22,7 @@
 //  4 = MPU6050 raw reads   - accelerometer and gyroscope alive
 //  5 = MAX30102 part ID    - PPG sensor present and responding
 // -----------------------------------------------------------------------------
-#define STAGE 4
+#define STAGE 3
 
 // -----------------------------------------------------------------------------
 //  Board wiring. Check these against your own ESP32-S3 board before stage 2.
@@ -71,7 +71,7 @@
 //  Measure it with a multimeter if you have one; otherwise use its marked value
 //  and say so in the lab notebook.
 // -----------------------------------------------------------------------------
-#define R_LOAD_OHMS    100.0f
+#define R_LOAD_OHMS    120.0f   // the resistor actually in the circuit
 #define V_SUPPLY_V     3.3f
 
 // =============================================================================
@@ -206,8 +206,9 @@ void setup() {
     Serial.println("Averaging: 128 samples. This is the steady-state setting.");
     Serial.printf("Shunt: %.4f ohm   Load: %.1f ohm   Supply: %.2f V\n",
                   R_SHUNT_OHMS, R_LOAD_OHMS, V_SUPPLY_V);
-    Serial.printf("Ohm's law expects about %.2f mA\n",
-                  1000.0f * V_SUPPLY_V / (R_LOAD_OHMS + R_SHUNT_OHMS));
+    Serial.printf("Ohm's law expects about %.2f mA at a nominal %.2f V\n",
+                  1000.0f * V_SUPPLY_V / R_LOAD_OHMS, V_SUPPLY_V);
+    Serial.println("Swap resistors freely: compare 'implied R' to the bands.");
     Serial.println("---");
   }
 #endif
@@ -282,13 +283,26 @@ void loop() {
   // -------------------------------------------------------------------------
   float amps = 0.0f, bus = 0.0f;
   if (ina226ReadCurrentAmps(amps, bus)) {
-    float expected_mA = 1000.0f * V_SUPPLY_V / (R_LOAD_OHMS + R_SHUNT_OHMS);
     float measured_mA = amps * 1000.0f;
-    float errorPct = 100.0f * (measured_mA - expected_mA) / expected_mA;
-    Serial.printf("bus %.3f V   measured %.3f mA   expected %.3f mA   error %+.1f %%\n",
-                  bus, measured_mA, expected_mA, errorPct);
+
+    // The expectation is built from the voltage the INA226 itself measures,
+    // not from an assumed 3.3 V rail. The supply's true value then cancels
+    // out of the check, leaving the resistor's tolerance as the only unknown.
+    float expected_mA = 1000.0f * bus / R_LOAD_OHMS;
+    float errorPct = (expected_mA != 0.0f)
+                   ? 100.0f * (measured_mA - expected_mA) / expected_mA
+                   : 0.0f;
+
+    // Implied resistance, so load resistors can be swapped without
+    // rebuilding: compare this figure against the bands on the resistor.
+    float impliedOhms = (amps > 1e-6f) ? (bus / amps) : 0.0f;
+
+    Serial.printf("bus %.4f V   I %.3f mA   implied R %.1f ohm   "
+                  "expected %.3f mA for %.1f ohm   error %+.2f %%\n",
+                  bus, measured_mA, impliedOhms,
+                  expected_mA, R_LOAD_OHMS, errorPct);
   } else {
-    Serial.println("read failed");
+    Serial.println("read failed - is the INA226 at 0x40, and VBS tied to IN-?");
   }
   delay(500);
 
