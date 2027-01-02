@@ -250,6 +250,78 @@ law at STAGE 3.
 
 ---
 
+## 2027-01-02b — INA226 calibrated against known resistors
+
+**Goal:** Stage 3. Check the INA226 against Ohm's law before trusting any
+current it reports.
+
+**Setup:** ESP32-S3 board 1, `firmware/esp32_s3` STAGE 3, commit `a5d5b7f`.
+INA226 at 0x40 on the same bus as the MPU6050. Load resistors 120, 220 and
+330 ohm, **1% tolerance (brown band)**, in series through IN+ / IN-, VBS tied
+to IN-. Expected current computed from the bus voltage the INA226 itself
+reports, so the supply voltage cancels out of the comparison.
+
+**What happened:** The INA226 reads current **24% high**.
+
+| Load | Bus V | Reported | True (bus/R) | Implied R | Ratio |
+|---|---|---|---|---|---|
+| 120 ohm | 3.2937 | 33.950 mA | 27.447 mA | 97.02 | 1.2369 |
+| 220 ohm | 3.2950 | 18.950 mA | 14.977 mA | 173.88 | 1.2653 |
+| 330 ohm | 3.2962 | 12.300 mA | 9.988 mA | 267.98 | 1.2314 |
+
+The three ratios agree to within about 1.4% of each other across a 2.75x range
+of current. **That is the finding.** A fault that scales with the signal and
+holds its proportion is a scale error, not a broken part: something in the
+conversion from shunt voltage to amps is wrong by a constant.
+
+Fitting through the origin: **k = 1.2423**. Allowing an offset moves the slope
+only to 1.2329 and finds +0.19 mA, about four LSBs - negligible. So there is a
+scale error and essentially no offset.
+
+The bus voltage is correct: 3.294 V on a nominal 3.3 V rail, using the
+datasheet 1.25 mV LSB. That matters, because it rules out the chip being a
+different part misread at 0x40. The voltage path is right and only the current
+path is wrong, which points squarely at the shunt resistance.
+
+```
+effective shunt = 0.050 * 1.2423 = 0.0621 ohm
+```
+
+The module is marked **R050**. It does not behave as 0.050 ohm.
+
+**Numbers after calibration:**
+
+| Load | Corrected | True | Residual |
+|---|---|---|---|
+| 120 ohm | 27.328 mA | 27.447 mA | -0.43% |
+| 220 ohm | 15.254 mA | 14.977 mA | +1.85% |
+| 330 ohm | 9.901 mA | 9.988 mA | -0.88% |
+
+**Worst residual 1.85%. That is the accuracy floor on every current figure in
+this study**, and no later claim may be stated more precisely than that.
+
+**Problems:**
+
+This is the single most valuable result of the bring-up so far, and it is a
+negative one. Had stage 3 been skipped, **every current measurement in both
+questions would have been 24% too high** - and nothing downstream would have
+revealed it. The numbers would have looked entirely reasonable. Energy-per-
+inference figures, the cost of the radio, the comparison between fusion
+methods: all wrong by a quarter, all plausible, all published.
+
+Why 0.0621 and not 0.050 is not yet known. The marking has been read as R050.
+Candidates: the installed part is not what the silkscreen says, or the sense
+connection includes trace and solder resistance outside the shunt. Worth a
+close photograph of the module, but it does not block the work - the
+calibration is measured against 1% standards either way, which is how an
+instrument is calibrated regardless of why it was off.
+
+**Next:** Re-run stage 3 with the calibration in place. All three implied
+resistances should now land within about 2% of their marked values. Then
+stage 5, the MAX30102 identity check.
+
+---
+
 ## Template for each entry
 
 ```

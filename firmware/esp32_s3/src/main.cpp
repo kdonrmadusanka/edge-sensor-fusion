@@ -64,7 +64,33 @@
 //    R100  = 0.1   ohm
 //    R002  = 0.002 ohm  (40 A shunt; far too coarse for this study)
 // -----------------------------------------------------------------------------
-#define R_SHUNT_OHMS   0.05f
+// Shunt resistance.
+//
+// The module is marked R050, which reads as 0.050 ohm. It does not behave as
+// 0.050 ohm.
+//
+// Stage 3 on 2 January 2027 compared the INA226 against three 1% resistors
+// (120, 220 and 330 ohm) using the bus voltage the chip reports, so the supply
+// cancels out. The reported current came out high by a constant factor:
+//
+//     120 ohm   1.2369      220 ohm   1.2653      330 ohm   1.2314
+//
+// A least-squares fit through the origin gives 1.2423. Allowing an offset
+// changes the slope only to 1.2329 and finds +0.19 mA, about four LSBs, so
+// there is no meaningful offset. A constant factor holding across a 2.75x
+// range of current is a scale error: the resistance used in software is wrong,
+// not the chip.
+//
+//     effective shunt = 0.050 * 1.2423 = 0.0621 ohm
+//
+// This number is measured on this bench against known resistors. It is not
+// read off the part, and it is not a guess. If the INA226 module is ever
+// swapped, stage 3 must be run again and this value replaced.
+//
+// Worst residual after applying it: 1.85%. That is the accuracy floor for
+// every current figure in this study.
+#define R_SHUNT_MARKED_OHMS  0.05f      // what is printed on the part
+#define R_SHUNT_OHMS         0.0621f    // what it actually measures as
 
 // -----------------------------------------------------------------------------
 //  The resistor you will use as the known load in stage 3.
@@ -204,8 +230,8 @@ void setup() {
     Serial.printf("INA226 manufacturer ID 0x%04X (expect 0x5449)\n", manuf);
     Serial.printf("INA226 die ID          0x%04X (expect 0x2260)\n", die);
     Serial.println("Averaging: 128 samples. This is the steady-state setting.");
-    Serial.printf("Shunt: %.4f ohm   Load: %.1f ohm   Supply: %.2f V\n",
-                  R_SHUNT_OHMS, R_LOAD_OHMS, V_SUPPLY_V);
+    Serial.printf("Shunt: %.4f ohm calibrated (marked %.4f)   Load: %.1f ohm\n",
+                  R_SHUNT_OHMS, R_SHUNT_MARKED_OHMS, R_LOAD_OHMS);
     Serial.printf("Ohm's law expects about %.2f mA at a nominal %.2f V\n",
                   1000.0f * V_SUPPLY_V / R_LOAD_OHMS, V_SUPPLY_V);
     Serial.println("Swap resistors freely: compare 'implied R' to the bands.");
