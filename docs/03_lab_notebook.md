@@ -466,6 +466,38 @@ observation, and each was settled by a second one.
 
 ---
 
+## 2027-01-02e — Bring-up complete
+
+**Goal:** Stage 5, the MAX30102 identity check. The last bring-up step.
+
+**What happened:** Part ID reads **0x15**, as the datasheet says it should.
+All three sensors now share one bus: MPU6050 at 0x68, INA226 at 0x40,
+MAX30102 at 0x57.
+
+**Bring-up is finished. Five stages, all passing on real hardware.**
+
+| Stage | Result |
+|---|---|
+| 1 LED | Passes, after rewriting for the addressable WS2812 |
+| 2 I2C scan | All devices found, stable, at 100 kHz |
+| 3 INA226 vs Ohm's law | **Failed first, then calibrated and passed** |
+| 4 MPU6050 live data | Accelerometer and gyro respond correctly to tilt |
+| 5 MAX30102 identity | Part ID 0x15 |
+
+Stage 3 is the one that earned its place. It caught a 24% scale error that
+nothing downstream would have revealed, and every current figure in both
+questions would have carried it.
+
+**Problems:** None outstanding. Three claims were made and withdrawn during
+bring-up - the USB meter's floor, the build-size figures, and the E96 resistor
+theory - and all three are left in this notebook with their corrections.
+
+**Next:** Question 2. The firmware is written and builds; what is missing is a
+way to get serial output into a file, since nothing has yet been captured to
+`data/raw/`.
+
+---
+
 ## Template for each entry
 
 ```

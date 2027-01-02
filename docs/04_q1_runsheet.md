@@ -75,9 +75,16 @@ forward to the INA226. See the 2 January notebook entry.
 - [x] **B0.12.** MPU6050 on the bus: answers at **0x68**, nine consecutive
       scans, no dropouts, I2C at 100 kHz. STAGE 4 returns live accelerometer
       and gyro values that respond correctly to tilt.
-- [ ] **B0.13.** STAGE 3 (INA226 against Ohm's law) — blocked, needs the INA226
-      wired and a known load resistor.
-- [ ] **B0.14.** STAGE 5 (MAX30102 identity) — blocked, part not yet arrived.
+- [x] **B0.13.** STAGE 3 (INA226 against Ohm's law). **Found the INA226 reading
+      24% high.** Calibrated against three resistors to an effective shunt of
+      0.0621 ohm, against a module marked R050. Verified: implied resistances
+      120.9 / 216.0 / 332.8 against marked 120 / 220 / 330, each inside its own
+      tolerance. Current figures good to about 2%, limited by the standards.
+- [x] **B0.14.** STAGE 5 (MAX30102 identity): part ID **0x15** as expected.
+
+**Bring-up is complete. All five stages pass on real hardware.** Every sensor
+answers, and the one instrument whose readings the whole study depends on was
+checked against known standards before use - and needed correcting.
 
 ---
 
