@@ -87,8 +87,12 @@
 // read off the part, and it is not a guess. If the INA226 module is ever
 // swapped, stage 3 must be run again and this value replaced.
 //
-// Worst residual after applying it: 1.85%. That is the accuracy floor for
-// every current figure in this study.
+// Verified by re-running stage 3: implied resistances came back 120.9, 216.0
+// and 332.8 against marked 120, 220 and 330, every one inside its own
+// resistor's tolerance (1%, 2% and 5% respectively - the bands differ).
+//
+// Accuracy floor is about 2%, set by the calibration standards and not by the
+// chip, which resolves ~0.05 mA or roughly 0.2% at 27 mA.
 #define R_SHUNT_MARKED_OHMS  0.05f      // what is printed on the part
 #define R_SHUNT_OHMS         0.0621f    // what it actually measures as
 

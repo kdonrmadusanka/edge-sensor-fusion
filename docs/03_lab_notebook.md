@@ -322,6 +322,12 @@ stage 5, the MAX30102 identity check.
 
 ---
 
+> **Correction, same day.** The E96 argument below is wrong and is kept only
+> because the reasoning is worth seeing fail. The colour bands were read: the
+> three resistors have **different tolerances** - brown 1% on the 120, red 2%
+> on the 220, gold 5% on the 330. They are ordinary E24 values after all. See
+> the 2027-01-02d entry, which supersedes this one.
+
 ## 2027-01-02c — Calibration verified, and the resistors are not what we called them
 
 **Goal:** Re-run stage 3 with the 0.0621 ohm calibration in place and confirm
@@ -396,6 +402,67 @@ conservative one is used.
 
 **Next:** Read the bands on all three resistors. Then stage 5, the MAX30102
 identity check.
+
+---
+
+## 2027-01-02d — The resistors are ordinary; the calibration stands
+
+**Goal:** Check the colour bands and settle whether the three loads are E96
+values called by E24 names.
+
+**What happened:** They are not. The bands read brown on the 120, red on the
+220 and gold on the 330. Those are **tolerance** bands, and they differ:
+
+| Marked | Tolerance | Allowed range | Measured | Inside? |
+|---|---|---|---|---|
+| 120 ohm | brown, 1% | 118.8 to 121.2 | 120.9 | **yes** |
+| 220 ohm | red, 2% | 215.6 to 224.4 | 216.0 | **yes** |
+| 330 ohm | gold, 5% | 313.5 to 346.5 | 332.8 | **yes** |
+
+**Every measurement falls inside its own resistor's tolerance.** No E96
+explanation is needed, and the previous entry's is withdrawn.
+
+It was a reasonable inference and it was wrong for an ordinary reason: the
+tolerance was assumed to be 1% across all three because one band had been
+read. Three parts from an assortment pack are not required to share a
+tolerance, and these do not.
+
+The 220 reading low by 1.82% in both runs is now fully explained. It is a 2%
+part sitting near the bottom of its band, which is exactly where a repeatable
+1.82% comes from.
+
+**Numbers - what can now be claimed:**
+
+The instrument cannot be verified more tightly than the standards used to
+verify it. The best standard here is the 1% resistor, against which the
+INA226 agrees to **+0.75%**.
+
+That 0.75% is the *disagreement*, not the instrument's error. The resistor's
+own value is only known to 1%, so the INA226's error lies somewhere between
+0 and about 1.75%, and the two cannot be separated with a single standard.
+
+**Stated floor for this study: current figures are good to about ±2%**, set by
+the calibration standards rather than by the chip. The INA226 itself resolves
+~0.05 mA, roughly 0.2% at 27 mA, so it is not the limit - the resistors are.
+
+Tightening this would need a 0.1% reference resistor or a calibrated bench
+multimeter. Neither is owned, and ±2% is ample for the comparisons this study
+makes: the differences between fusion methods are expected to be far larger
+than 2%.
+
+**Problems:**
+
+Two withdrawn claims in one day, both about this same measurement:
+
+1. The USB meter's "50 mA floor" - actually 29 mA quantisation.
+2. The resistors being E96 values - actually mixed tolerances.
+
+Both were corrected by getting more data rather than by arguing, and both are
+left visible in this notebook rather than edited away. The pattern is worth
+noticing: each wrong claim came from generalising confidently from a single
+observation, and each was settled by a second one.
+
+**Next:** Stage 5, the MAX30102 identity check. Then Question 2.
 
 ---
 
