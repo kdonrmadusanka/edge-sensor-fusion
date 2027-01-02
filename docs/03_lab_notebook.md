@@ -322,6 +322,83 @@ stage 5, the MAX30102 identity check.
 
 ---
 
+## 2027-01-02c — Calibration verified, and the resistors are not what we called them
+
+**Goal:** Re-run stage 3 with the 0.0621 ohm calibration in place and confirm
+the INA226 now agrees with the known loads.
+
+**Setup:** As the previous entry, firmware commit `04be7c4`.
+
+**What happened:** It agrees.
+
+| Marked | Implied R now | Was before | Off by |
+|---|---|---|---|
+| 120 ohm | 120.9 | 97.0 | +0.75% |
+| 220 ohm | 216.0 | 173.9 | -1.82% |
+| 330 ohm | 332.8 | 268.0 | +0.85% |
+
+The calibration holds. The worst disagreement is 1.82%, close to the 1.85%
+predicted from the fit, which is what a correct calibration should do.
+
+**But the 220 ohm is off in the same direction both times.** Contact resistance
+cannot explain it: extra resistance in the path would push the implied value
+*up*, and this one reads *down*. Whatever it is, it is a property of that
+resistor, and it is repeatable.
+
+**The resistors are E96 values, and we have been calling them by E24 names.**
+
+Resistors of 1% tolerance are manufactured in the **E96** series. The marked
+values we have been using are **E24** names, and none of the three exists in
+E96 at all:
+
+| We called it | In E96? | Nearest E96 | Measured | Agreement |
+|---|---|---|---|---|
+| 120 ohm | no | **121** | 120.9 | **-0.08%** |
+| 220 ohm | no | **215** | 216.0 | **+0.47%** |
+| 330 ohm | no | **332** | 332.8 | **+0.24%** |
+
+Every one lands within half a percent of a real E96 value.
+
+This is not circular reasoning from the measurement. The argument runs the
+other way: the tolerance band is brown, brown means 1%, 1% parts are made in
+E96, and E96 contains 121, 215 and 332 while containing no 120, 220 or 330.
+The series was fixed by the manufacturer long before anything was measured
+here. The instrument then independently landed on those three numbers.
+
+**Prediction, to be checked against the parts themselves.** These are five-band
+resistors, and the bands should read:
+
+| True value | Band 1 | Band 2 | Band 3 | Band 4 | Band 5 |
+|---|---|---|---|---|---|
+| 121 ohm | brown | red | brown | black | brown |
+| 215 ohm | red | brown | green | black | brown |
+| 332 ohm | orange | orange | red | black | brown |
+
+If the colours match, the inference is confirmed and the entry below stands.
+If they do not, this section is wrong and the 1.8% figure is the honest one.
+
+**Numbers:**
+
+| Claim | Against marked names | Against E96 values |
+|---|---|---|
+| Worst disagreement | 1.82% | **0.47%** |
+
+**Problems:**
+
+The previous entry recorded **1.85% as the accuracy floor** for every current
+figure in this study. If the E96 reading is confirmed, that figure is too
+pessimistic by nearly four times and the real floor is about **0.5%**. The
+1.85% was never instrument error at all - it was three resistors being called
+by the wrong names.
+
+Until the colour bands are read, both numbers are recorded and the
+conservative one is used.
+
+**Next:** Read the bands on all three resistors. Then stage 5, the MAX30102
+identity check.
+
+---
+
 ## Template for each entry
 
 ```
