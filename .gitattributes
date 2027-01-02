@@ -1,0 +1,20 @@
+# Protect binary files from line-ending conversion.
+#
+# Git on Windows rewrites LF to CRLF in anything it believes is text. A PDF or
+# an image rewritten that way is silently corrupted: it still commits, still
+# pushes, and only fails when somebody opens it. Marking them binary stops the
+# conversion and also stops Git printing useless diffs for them.
+
+*.pdf  binary
+*.png  binary
+*.jpg  binary
+*.jpeg binary
+*.bin  binary
+*.elf  binary
+*.csv  text eol=lf
+*.md   text eol=lf
+*.svg  text eol=lf
+*.cpp  text eol=lf
+*.h    text eol=lf
+*.py   text eol=lf
+*.ini  text eol=lf
