@@ -141,24 +141,112 @@ out of reach.
 Worth repeating on the Blue Pill in Question 2, where the comparison becomes
 concrete rather than rhetorical.
 
-**Power baseline — to be filled after running it:**
+**Power baseline, run 2 January 2027.** Values below are what the ANENG P01
+*displayed*, not what the board drew. See the 2 January entry for why the two
+differ.
 
-| State | Board 1 (mA) | Board 2 (mA) | Board 3 (mA) |
+| State | Board 1 | Board 2 | Board 3 |
 |---|---|---|---|
-| 1 Idle, radio off | | | |
-| 2 Busy, radio off | | | |
-| 3 WiFi on, idle | | | |
-| 4 WiFi scanning | | | |
+| 1 Idle, radio off | 0 | 0 to 0.057 | 0 to 0.057 |
+| 2 Busy, radio off | 0.057 | 0.057 to 0.086 | 0.057 to 0.086 |
+| 3 WiFi on, idle | 0 | 0 to 0.057 | 0 to 0.057 |
+| 4 WiFi scanning | 0.086 to 0.115 | 0.086 to 0.115 | 0.086 to 0.115 |
 
-Supply voltage shown on meter: &nbsp;
-CPU frequency printed by firmware: &nbsp;
-INA226 shunt marking: &nbsp;
-SDA / SCL pins used: &nbsp;
+Supply voltage shown on meter: ~5.0 V
+CPU frequency printed by firmware: 240 MHz
+INA226 shunt marking: R050 (0.05 ohm)
+SDA / SCL pins used: GPIO 8 / GPIO 9
 
 **Problems:** None yet.
 
 **Next:** Run the baseline on all three boards. Then Part B proper once the
 sensors and breadboard arrive.
+
+---
+
+## 2027-01-02 — Power baseline on three boards; MPU6050 on the bus
+
+**Goal:** Measure idle and active current on all three ESP32-S3 boards, then
+bring the MPU6050 up on I2C.
+
+**Setup:** Three ESP32-S3-WROOM-1 N16R8 boards, CH340 on COM5 at 115200.
+`firmware/esp32_s3_power_baseline` for the current work, `firmware/esp32_s3`
+at STAGE 2 for the bus scan. ANENG P01 USB meter inline between PC and board.
+MPU6050 wired VCC-3V3, GND-GND, SCL-GPIO9, SDA-GPIO8. No INA226 yet.
+
+**What happened:**
+
+The power baseline ran on all three boards. The readings at first looked
+broken: two of the four states showed a flat zero on board 1, and the states
+did not order the way more work should order them.
+
+They are not broken. Laying the three boards' readings side by side showed the
+meter only ever displays four values:
+
+```
+0.000   0.057   0.086   0.115
+```
+
+The gaps are 0.029 and 0.029. **The instrument quantises in roughly 29 mA
+steps** and dithers between adjacent codes when the truth falls between them.
+Its three decimal places are false precision.
+
+Reading each dither as a midpoint:
+
+| State | Best estimate |
+|---|---|
+| 1 Idle, radio off | ~30 mA |
+| 2 Busy, radio off | ~70 mA |
+| 3 WiFi on, idle | ~30 mA |
+| 4 WiFi scanning | ~100 mA |
+
+Every one of those is a plausible figure for this devkit, which is the reason
+to believe the interpretation rather than the raw display.
+
+Board 1 held a steady 0.057 in the busy state where boards 2 and 3 dithered
+between 0.057 and 0.086, hinting board 1 draws slightly less. The hint is far
+smaller than the +/- 15 mA uncertainty, so it is not a result.
+
+**The three boards cannot be told apart with this instrument.** Part-to-part
+variation, which the experiment plan promises to measure, is therefore deferred
+to the INA226: ~0.05 mA resolution against ~29 mA, a factor of about 580. That
+number is now measured on this bench rather than quoted from a datasheet, and
+it is the concrete justification for the INA226 being in the study at all.
+
+The MPU6050 then came up on the first scan after the wiring was corrected, and
+answered at **0x68** on nine consecutive scans with no dropouts. One device on
+the bus, as expected - the MAX30102 has not arrived.
+
+**Numbers:**
+
+```
+=== bring-up stage 2 ===
+I2C started on SDA=8 SCL=9
+scanning...
+  found 0x68  <- MPU6050
+  1 device(s)
+```
+
+Stable across nine repeats at 100 kHz.
+
+**Problems:**
+
+Two corrections went into the firmware and docs today.
+
+1. An earlier note in `02_hardware_setup.md` concluded the USB meter had a
+   50 mA floor. Wrong: 0.057 is the second quantisation code, not a threshold.
+   The pattern only became visible once all three boards had been run. The
+   claim is corrected in place rather than overwritten.
+
+2. The bring-up scan ran I2C at 400 kHz. Lowered to 100 kHz, because bring-up
+   happens on a breadboard with long jumper wires where 400 kHz can fail on
+   wiring that is in fact correct. A scan that fails at 400 kHz and succeeds at
+   100 kHz is a result about wiring quality, not a sensor fault - worth
+   remembering when the INA226 joins the same bus.
+
+**Next:** STAGE 4, live accelerometer and gyro readings, to confirm the sensor
+returns sensible data and not just an address. Then the INA226 against Ohm's
+law at STAGE 3.
 
 ---
 
