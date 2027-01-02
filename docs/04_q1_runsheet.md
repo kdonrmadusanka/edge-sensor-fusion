@@ -27,44 +27,57 @@ Nothing else can be done until the hardware is in your hand.
 Boards, INA226 and USB meter in hand; MPU6050, MAX30102 and the breadboard not
 yet. Everything here works without them.
 
-- [ ] **B0.1.** Commit the Part A ticks.
+- [x] **B0.1.** Commit the Part A ticks.
 - [ ] **B0.2.** **Label the three ESP32-S3 boards 1, 2 and 3** with tape or a
       marker. From now on every measurement records which board produced it.
 - [x] **B0.3.** INA226 shunt marking read: **`R050` = 0.05 Ω**. Firmware and
       docs updated to match. Resolution ~50 µA, ceiling ~1.64 A — ample.
 - [ ] **B0.4.** Note the position of the INA226's **A0 / A1** address jumpers,
       so you know its address before you ever put it on the bus.
-- [ ] **B0.5.** Open `firmware/esp32_s3`, set `STAGE 1`, upload to **board 1**.
+- [x] **B0.5.** Open `firmware/esp32_s3`, set `STAGE 1`, upload to **board 1**.
       LED blinks, `alive` on serial → upload path confirmed.
-- [ ] **B0.6.** Find your board's **SDA and SCL** pins from its pinout diagram.
+- [x] **B0.6.** Find your board's **SDA and SCL** pins from its pinout diagram.
       Set `SDA_PIN` and `SCL_PIN` in all three firmware projects.
-- [ ] **B0.7.** Set `STAGE 2`, upload. It will report **nothing found** — and
+- [x] **B0.7.** Set `STAGE 2`, upload. It will report **nothing found** — and
       that is the correct result with no sensors attached. It proves the scan
       runs and the bus does not hang.
-- [ ] **B0.8.** Open `firmware/esp32_s3_power_baseline`. Put the USB meter
+- [x] **B0.8.** Open `firmware/esp32_s3_power_baseline`. Put the USB meter
       between the computer and board 1. Upload, run it, and write down the
       current for all four states.
-- [ ] **B0.9.** Repeat B0.8 on **board 2** and **board 3**.
+- [x] **B0.9.** Repeat B0.8 on **board 2** and **board 3**.
 
       > This is the part-to-part variation measurement. Three boards, identical
       > firmware, identical states. Whatever spread you see is the floor on how
       > precisely any later claim can be stated.
 
-- [ ] **B0.10.** Notebook entry: the shunt marking, the pin numbers, and a
+- [x] **B0.10.** Notebook entry: the shunt marking, the pin numbers, and a
       table of four states × three boards.
-- [ ] **B0.11.** Commit.
+- [x] **B0.11.** Commit.
 
 ### Power baseline table to fill
 
-| State | Board 1 (mA) | Board 2 (mA) | Board 3 (mA) |
-|---|---|---|---|
-| 1 Idle, radio off | | | |
-| 2 Busy, radio off | | | |
-| 3 WiFi on, idle | | | |
-| 4 WiFi scanning | | | |
+Filled 2 January 2027. These are the meter's *displayed* values. It quantises
+in ~29 mA steps, so the figures in brackets are the midpoint estimates.
 
-Also record: supply voltage shown on the meter, CPU frequency printed by the
-firmware, and the firmware commit.
+| State | Board 1 | Board 2 | Board 3 | Estimate |
+|---|---|---|---|---|
+| 1 Idle, radio off | 0 | 0-0.057 | 0-0.057 | ~30 mA |
+| 2 Busy, radio off | 0.057 | 0.057-0.086 | 0.057-0.086 | ~70 mA |
+| 3 WiFi on, idle | 0 | 0-0.057 | 0-0.057 | ~30 mA |
+| 4 WiFi scanning | 0.086-0.115 | 0.086-0.115 | 0.086-0.115 | ~100 mA |
+
+Supply voltage on meter: ~5.0 V. CPU: 240 MHz. Firmware commit: `1e8e073`.
+
+**B0.9 did not succeed as a part-to-part measurement.** All three boards read
+the same codes; the meter cannot resolve the difference between them. Carried
+forward to the INA226. See the 2 January notebook entry.
+
+- [x] **B0.12.** MPU6050 on the bus: answers at **0x68**, nine consecutive
+      scans, no dropouts, I2C at 100 kHz. STAGE 4 returns live accelerometer
+      and gyro values that respond correctly to tilt.
+- [ ] **B0.13.** STAGE 3 (INA226 against Ohm's law) — blocked, needs the INA226
+      wired and a known load resistor.
+- [ ] **B0.14.** STAGE 5 (MAX30102 identity) — blocked, part not yet arrived.
 
 ---
 

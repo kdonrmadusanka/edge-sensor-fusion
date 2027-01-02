@@ -22,7 +22,7 @@
 //  4 = MPU6050 raw reads   - accelerometer and gyroscope alive
 //  5 = MAX30102 part ID    - PPG sensor present and responding
 // -----------------------------------------------------------------------------
-#define STAGE 2
+#define STAGE 4
 
 // -----------------------------------------------------------------------------
 //  Board wiring. Check these against your own ESP32-S3 board before stage 2.
